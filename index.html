@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generator Voucher - Penyetan 234</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        :root { --primary: #2ecc71; --secondary: #3498db; --dark: #2c3e50; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; display: flex; flex-direction: column; align-items: center; padding: 20px; margin: 0; }
+        .card { background: white; padding: 25px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); text-align: center; width: 100%; max-width: 350px; }
+        
+        /* Memaksa tampilan visual QR tetap kecil di layar */
+        #qrcode { margin: 20px auto; padding: 10px; background: #fff; border: 1px solid #eee; display: inline-block; }
+        #qrcode canvas, #qrcode img { 
+            width: 200px !important; 
+            height: 200px !important; 
+        }
+
+        .btn-group { display: flex; flex-direction: column; gap: 10px; margin-top: 15px; }
+        button { border: none; padding: 15px; border-radius: 12px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.2s; width: 100%; color: white; }
+        #btnGen { background: var(--primary); }
+        #btnDl { background: var(--secondary); display: none; }
+        button:active { transform: scale(0.96); }
+
+        #v-expiry { color: #e74c3c; font-size: 14px; font-weight: bold; margin-bottom: 15px; }
+        #debug { width: 100%; max-width: 350px; background: #222; color: #0f0; padding: 12px; border-radius: 10px; margin-top: 20px; font-family: monospace; font-size: 11px; height: 100px; overflow-y: auto; box-sizing: border-box; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2 style="margin:0; color: var(--dark);">Penyetan 234</h2>
+    <p style="color:#666; font-size: 14px;">Voucher otomatis berlaku 7 hari</p>
+    
+    <div id="qrcode"></div>
+    <div id="v-id" style="font-size: 22px; font-weight: 700; color: var(--dark); margin-bottom: 5px;"></div>
+    <div id="v-expiry"></div>
+    
+    <div class="btn-group">
+        <button id="btnGen">BUAT VOUCHER BARU</button>
+        <button id="btnDl">DOWNLOAD GAMBAR HD</button>
+    </div>
+</div>
+
+<div id="debug">> Sistem siap...</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.8.0/firebase-app.js";
+    import { getFirestore, doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.8.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyC7866dbjNQ8OHTjrDF2jZ5f3YMv9qr2J8",
+        authDomain: "voucher-bd27b.firebaseapp.com",
+        projectId: "voucher-bd27b",
+        storageBucket: "voucher-bd27b.firebasestorage.app",
+        messagingSenderId: "1007412691909",
+        appId: "1:1007412691909:web:5ad589ec4ae6aa2bfc81ac"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const qrcode = new QRCode(document.getElementById("qrcode"), { 
+        width: 1000, height: 1000, correctLevel: QRCode.CorrectLevel.H 
+    });
+
+    function log(m) { const d = document.getElementById('debug'); d.innerHTML += `<br>> ${m}`; d.scrollTop = d.scrollHeight; }
+
+    document.getElementById('btnGen').onclick = async () => {
+        const id = 'P234-' + Math.random().toString(36).substr(2, 6).toUpperCase();
+        const exp = new Date(); exp.setDate(exp.getDate() + 7);
+
+        try {
+            await setDoc(doc(db, "vouchers", id), {
+                status: "tersedia",
+                createdAt: serverTimestamp(),
+                expiresAt: exp
+            });
+            qrcode.makeCode(id);
+            document.getElementById('v-id').innerText = id;
+            document.getElementById('v-expiry').innerText = "Berlaku s/d: " + exp.toLocaleDateString('id-ID');
+            document.getElementById('btnDl').style.display = "block";
+            log(`✅ Voucher ${id} berhasil dibuat.`);
+        } catch (e) { log(`❌ Error: ${e.code}`); }
+    };
+
+    document.getElementById('btnDl').onclick = () => {
+        const canvas = document.querySelector('#qrcode canvas');
+        const link = document.createElement('a');
+        link.download = `Voucher_${document.getElementById('v-id').innerText}.png`;
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+        log("📷 Gambar HD diunduh.");
+    };
+</script>
+</body>
+</html>
